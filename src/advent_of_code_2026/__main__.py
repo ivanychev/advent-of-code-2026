@@ -4,6 +4,7 @@ import click
 from loguru import logger
 
 from .task1 import task1
+from .task2 import task2
 
 REPO_ROOT = pathlib.Path(__file__) / ".." / ".." / ".."
 
@@ -25,6 +26,8 @@ def cli(day: int, part: int, filename: str):
     match day:
         case 1:
             print(task1(part, contents))
+        case 2:
+            print(task2(part, contents))
         case _:
             raise RuntimeError(f"Invalid day: {day}")
 
