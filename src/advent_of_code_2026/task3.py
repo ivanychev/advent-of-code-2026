@@ -1,9 +1,7 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from enum import StrEnum
-from itertools import product
+from itertools import combinations, product
 from typing import Self
-
-from loguru import logger
 
 
 class Tile(StrEnum):
@@ -17,6 +15,7 @@ class Forest:
     ):
         self.tiles = tiles
         self.tree_coords = tree_coords
+        self.tree_coords_set = frozenset(tree_coords)
 
     def at(self, x: int, y: int) -> Tile:
         return self.tiles[y][x]
@@ -27,7 +26,7 @@ class Forest:
     def argtiles(self) -> Iterable[tuple[int, int]]:
         return product(range(len(self.tiles[0])), range(len(self.tiles)))
 
-    def argtrees(self) -> Iterable[tuple[int, int]]:
+    def argtrees(self) -> Sequence[tuple[int, int]]:
         return self.tree_coords
 
     @property
@@ -87,26 +86,20 @@ def part1(forest: Forest) -> str:
 
 def part2(forest: Forest):
     square_count = 0
-    for p1 in forest.argtrees():
-        for p2 in forest.argtrees():
-            good_side = (p1 != p2) and (p2[0] >= p1[0]) and (p2[1] > p1[1])
-            if not good_side:
-                continue
+    tree_set = forest.tree_coords_set
+    for p1, p2 in combinations(forest.argtrees(), 2):
+        good_side = (p2[0] >= p1[0]) and (p2[1] > p1[1])
+        if not good_side:
+            continue
 
-            dx = p2[0] - p1[0]
-            dy = p2[1] - p1[1]
+        dx = p2[0] - p1[0]
+        dy = p2[1] - p1[1]
 
-            p3 = (p1[0] + dy, p1[1] - dx)
-            p4 = (p2[0] + dy, p2[1] - dx)
-            if not forest.contains(*p3) or not forest.contains(*p4):
-                continue
+        p3 = (p1[0] + dy, p1[1] - dx)
+        p4 = (p2[0] + dy, p2[1] - dx)
 
-            if all(
-                forest.at(tile_at[0], tile_at[1]) == Tile.TREE
-                for tile_at in (p1, p2, p3, p4)
-            ):
-                logger.info("Square: {} {} {} {}", p1, p2, p3, p4)
-                square_count += 1
+        if p3 in tree_set and p4 in tree_set:
+            square_count += 1
     return str(square_count)
 
 
