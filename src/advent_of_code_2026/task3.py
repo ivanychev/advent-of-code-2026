@@ -11,9 +11,12 @@ class Tile(StrEnum):
     GROUND = "."
 
 
-class Tree:
-    def __init__(self, tiles: list[list[Tile]]):
+class Forest:
+    def __init__(
+        self, tiles: list[list[Tile]], tree_coords: tuple[tuple[int, int], ...]
+    ):
         self.tiles = tiles
+        self.tree_coords = tree_coords
 
     def at(self, x: int, y: int) -> Tile:
         return self.tiles[y][x]
@@ -23,6 +26,9 @@ class Tree:
 
     def argtiles(self) -> Iterable[tuple[int, int]]:
         return product(range(len(self.tiles[0])), range(len(self.tiles)))
+
+    def argtrees(self) -> Iterable[tuple[int, int]]:
+        return self.tree_coords
 
     @property
     def min_dimension(self) -> int:
@@ -39,7 +45,15 @@ class Tree:
     @classmethod
     def from_str(cls, raw: str) -> Self:
         raw_rows = raw.split("\n")
-        return cls([[Tile(raw_tile) for raw_tile in row] for row in raw_rows])
+        return cls(
+            tiles=[[Tile(raw_tile) for raw_tile in row] for row in raw_rows],
+            tree_coords=tuple(
+                (x, y)
+                for x in range(len(raw_rows[0]))
+                for y in range(len(raw_rows))
+                if raw_rows[y][x] == Tile.TREE.value
+            ),
+        )
 
     def render_points(self, tiles: Iterable[tuple[int, int]]) -> str:
         filled_tiles = set(tiles)
@@ -52,11 +66,11 @@ class Tree:
         )
 
 
-def part1(tree: Tree) -> str:
+def part1(forest: Forest) -> str:
     square_count = 0
-    for side_size in range(1, tree.min_dimension + 1):
-        for pivot_x in range((tree.x_dimension - side_size - 1) + 1):
-            for pivot_y in range((tree.y_dimension - side_size - 1) + 1):
+    for side_size in range(1, forest.min_dimension + 1):
+        for pivot_x in range((forest.x_dimension - side_size - 1) + 1):
+            for pivot_y in range((forest.y_dimension - side_size - 1) + 1):
                 tiles_to_check = (
                     (pivot_x, pivot_y),
                     (pivot_x + side_size, pivot_y),
@@ -64,17 +78,17 @@ def part1(tree: Tree) -> str:
                     (pivot_x + side_size, pivot_y + side_size),
                 )
                 if all(
-                    tree.at(tile_at[0], tile_at[1]) == Tile.TREE
+                    forest.at(tile_at[0], tile_at[1]) == Tile.TREE
                     for tile_at in tiles_to_check
                 ):
                     square_count += 1
     return str(square_count)
 
 
-def part2(tree: Tree):
+def part2(forest: Forest):
     square_count = 0
-    for p1 in tree.argtiles():
-        for p2 in tree.argtiles():
+    for p1 in forest.argtrees():
+        for p2 in forest.argtrees():
             good_side = (p1 != p2) and (p2[0] >= p1[0]) and (p2[1] > p1[1])
             if not good_side:
                 continue
@@ -84,11 +98,11 @@ def part2(tree: Tree):
 
             p3 = (p1[0] + dy, p1[1] - dx)
             p4 = (p2[0] + dy, p2[1] - dx)
-            if not tree.contains(*p3) or not tree.contains(*p4):
+            if not forest.contains(*p3) or not forest.contains(*p4):
                 continue
 
             if all(
-                tree.at(tile_at[0], tile_at[1]) == Tile.TREE
+                forest.at(tile_at[0], tile_at[1]) == Tile.TREE
                 for tile_at in (p1, p2, p3, p4)
             ):
                 logger.info("Square: {} {} {} {}", p1, p2, p3, p4)
@@ -97,10 +111,10 @@ def part2(tree: Tree):
 
 
 def task3(part: int, contents: str) -> str:
-    tree = Tree.from_str(contents)
+    forest = Forest.from_str(contents)
     if part == 1:
-        return part1(tree)
+        return part1(forest)
     if part == 2:
-        return part2(tree)
+        return part2(forest)
     else:
         raise RuntimeError(f"Invalid {part=}")
